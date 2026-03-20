@@ -23,6 +23,9 @@ const commonGlobals = {
     location: "readonly",
     navigator: "readonly",
     fetch: "readonly",
+    Response: "readonly",
+    Request: "readonly",
+    Headers: "readonly",
     // Generic
     global: "readonly",
 };

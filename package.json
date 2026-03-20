@@ -14,7 +14,9 @@
     "test:smoke": "vitest run",
     "test:newman": "node tests/run-newman-cloud.mjs",
     "test:all": "npm run test:smoke && npm run test:newman",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "server": "node server.mjs",
+    "dev:all": "concurrently \"npm run server\" \"npm run dev\""
   },
   "dependencies": {
     "@google/genai": "^1.29.0",
@@ -36,7 +38,10 @@
     "@types/node": "^22.14.0",
     "@typescript-eslint/eslint-plugin": "^8.57.1",
     "@typescript-eslint/parser": "^8.57.1",
+    "@vitest/coverage-v8": "^4.1.0",
     "autoprefixer": "^10.4.21",
+    "concurrently": "^9.2.1",
+    "cors": "^2.8.6",
     "cs-setup": "https://github.com/HUSAINTRIVEDI52/pkg",
     "eslint": "^10.0.3",
     "husky": "^9.1.7",
@@ -46,7 +51,6 @@
     "tsx": "^4.21.0",
     "typescript": "~5.8.2",
     "vite": "^6.2.0",
-    "vitest": "^4.1.0",
-    "@vitest/coverage-v8": "^4.1.0"
+    "vitest": "^4.1.0"
   }
 }

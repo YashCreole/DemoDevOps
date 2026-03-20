@@ -1,5 +1,8 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+// @ts-expect-error - fetch is global in modern environments but may not be typed here
+global.fetch = vi.fn();
 import App from './App';
 
 // Mock crypto.randomUUID for consistent IDs in tests if needed, 
@@ -12,51 +15,100 @@ if (!global.crypto.randomUUID) {
 describe('Todo App', () => {
   beforeEach(() => {
     localStorage.clear();
+    vi.mocked(fetch).mockReset();
+    vi.mocked(fetch).mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve([]),
+    } as Response);
   });
 
-  it('renders the app title', () => {
+  const waitForLoading = async () => {
+    await waitFor(() => {
+      expect(screen.queryByText(/Loading/i)).not.toBeInTheDocument();
+    });
+  };
+
+  it('renders the app title', async () => {
     render(<App />);
+    await waitForLoading();
     expect(screen.getByText('Todo Master')).toBeInTheDocument();
   });
 
-  it('can add a new todo', () => {
+  it('can add a new todo', async () => {
     render(<App />);
+    await waitForLoading();
+
     const input = screen.getByPlaceholderText('What needs to be done?');
     const addButton = screen.getByLabelText('Add todo');
+
+    const newTodo = { id: '3', text: 'Buy milk', completed: false, createdAt: Date.now() };
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve(newTodo),
+    } as Response);
 
     fireEvent.change(input, { target: { value: 'Buy milk' } });
     fireEvent.click(addButton);
 
-    expect(screen.getByText('Buy milk')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText('Buy milk')).toBeInTheDocument();
+    });
     expect(input).toHaveValue('');
   });
 
-  it('can toggle a todo completion status', () => {
+  it('can toggle a todo completion status', async () => {
+    const initialTodo = { id: '1', text: 'Buy milk', completed: false, createdAt: Date.now() };
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve([initialTodo]),
+    } as Response);
+
     render(<App />);
-    const input = screen.getByPlaceholderText('What needs to be done?');
-    fireEvent.change(input, { target: { value: 'Buy milk' } });
-    fireEvent.click(screen.getByLabelText('Add todo'));
+    await waitForLoading();
 
     const todoItem = screen.getByText('Buy milk');
     const toggleButton = screen.getByLabelText('Mark as complete');
 
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve({ ...initialTodo, completed: true }),
+    } as Response);
+
     fireEvent.click(toggleButton);
-    expect(todoItem).toHaveClass('line-through');
+    await waitFor(() => {
+      expect(todoItem).toHaveClass('line-through');
+    });
     
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve({ ...initialTodo, completed: false }),
+    } as Response);
+
     const undoButton = screen.getByLabelText('Mark as incomplete');
     fireEvent.click(undoButton);
-    expect(todoItem).not.toHaveClass('line-through');
+    await waitFor(() => {
+      expect(todoItem).not.toHaveClass('line-through');
+    });
   });
 
   it('can delete a todo', async () => {
+    const initialTodo = { id: '1', text: 'Buy milk', completed: false, createdAt: Date.now() };
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve([initialTodo]),
+    } as Response);
+
     render(<App />);
-    const input = screen.getByPlaceholderText('What needs to be done?');
-    fireEvent.change(input, { target: { value: 'Buy milk' } });
-    fireEvent.click(screen.getByLabelText('Add todo'));
+    await waitForLoading();
 
     expect(screen.getByText('Buy milk')).toBeInTheDocument();
 
     const deleteButton = screen.getByLabelText('Delete todo');
+    
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+    } as Response);
+
     fireEvent.click(deleteButton);
 
     await waitFor(() => {
@@ -64,15 +116,15 @@ describe('Todo App', () => {
     });
   });
 
-  it('persists todos to localStorage', () => {
-    const { unmount } = render(<App />);
-    const input = screen.getByPlaceholderText('What needs to be done?');
-    fireEvent.change(input, { target: { value: 'Persisted Task' } });
-    fireEvent.click(screen.getByLabelText('Add todo'));
-
-    unmount();
+  it('no longer uses localStorage for initial state', async () => {
+    // This test logic changes because we now use API
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve([{ id: '1', text: 'Persisted Task', completed: false }]),
+    } as Response);
 
     render(<App />);
+    await waitForLoading();
     expect(screen.getByText('Persisted Task')).toBeInTheDocument();
   });
 });
